@@ -963,20 +963,27 @@ static void DrawMenuButton(const SSurf* s, float x0, float y0, float x1, float y
 /* A windcrest warp point: a little pennant on a pole, foot at the marked
  * spot — drawn on a pixel grid so it sits next to the decoded HUD art
  * instead of looking like a vector overlay. (Original art.) */
-static const char* const kPinArt[12] = {
+#ifdef TMC_3DS
+static const char* const kPinArt[] = {
+    "#####", "#####", "####.", "###..", "#....", "#....", "#....",
+};
+#else
+static const char* const kPinArt[] = {
     "########", "########", "#######.", "######..", "#####...", "###.....",
     "##......", "##......", "##......", "##......", "##......", "##......",
 };
+#endif
 
 static void DrawPin(const SSurf* s, float x, float y, float cell, uint32_t color, uint32_t outline) {
-    float px = x - 1 * cell, py = y - 12 * cell;
+    const int rows = sizeof(kPinArt) / sizeof(kPinArt[0]);
+    float px = x - cell, py = y - rows * cell;
     for (int dy = -1; dy <= 1; dy++) {
         for (int dx = -1; dx <= 1; dx++) {
             if (dx || dy)
-                DrawPixelArt(s, kPinArt, 12, px + dx * cell, py + dy * cell, cell, outline);
+                DrawPixelArt(s, kPinArt, rows, px + dx * cell, py + dy * cell, cell, outline);
         }
     }
-    DrawPixelArt(s, kPinArt, 12, px, py, cell, color);
+    DrawPixelArt(s, kPinArt, rows, px, py, cell, color);
 }
 
 #ifndef TMC_3DS
@@ -1424,6 +1431,7 @@ static void PaintOverworld(const SSurf* s, const SecondScreenSnapshot* snap, Tar
         }
     }
 
+#ifndef TMC_3DS
     /* Windcrest warp points as small pins (green — the fast-travel accent),
      * gated by the settings toggle. Ids are the bit index within the
      * windcrests word's top byte, exactly what GetWindcrestPin expects. */
@@ -1440,6 +1448,7 @@ static void PaintOverworld(const SSurf* s, const SecondScreenSnapshot* snap, Tar
             }
         }
     }
+#endif
 
     /* Player marker: a pulsing gold diamond (live it also blinks white,
      * like the game's own map dot; the frozen doorway fix holds steady). */
@@ -1467,6 +1476,25 @@ static void PaintOverworld(const SSurf* s, const SecondScreenSnapshot* snap, Tar
 #endif
     Port_SecondScreenWorldMap_DrawUnrevealedRegions(s->px, s->w, s->h, s->stride, snap->windcrests, ox, oy, sCam.scale,
                                                      coverX0, coverY0, coverX1, coverY1);
+
+#ifdef TMC_3DS
+    /* Draw activated destinations above the discovery mask. Clip the integer
+     * pixel art to the same map viewport so it cannot spill onto the HUD. */
+    if (crestCfg && coverX1 > coverX0 && coverY1 > coverY0) {
+        const SSurf map = {s->px + coverY0 * s->stride + coverX0, coverX1 - coverX0, coverY1 - coverY0, s->stride};
+        const uint32_t green = Port_SecondScreenTheme_Color(SSC_RUPEE_GREEN);
+        const uint32_t outline = Port_SecondScreenTheme_Color(SSC_MENU_INK);
+        for (int id = 0; id < 8; ++id) {
+            int32_t wx, wy;
+            if (((snap->windcrests >> (24 + id)) & 1u) && Port_SecondScreenWorldMap_GetWindcrestPin(id, &wx, &wy)) {
+                const int px = (int)floorf(ox + (wx + 0.5f) * sCam.scale) - coverX0;
+                const int py = (int)floorf(oy + (wy + 0.5f) * sCam.scale) - coverY0;
+                if (px >= 0 && px < map.w && py >= 0 && py < map.h)
+                    DrawPin(&map, px, py, 1, green, outline);
+            }
+        }
+    }
+#endif
 
     /* Zoom-grid availability, asked once per frame at the view center: the
      * map screen's own tile grid answering means a tap can zoom, which is
