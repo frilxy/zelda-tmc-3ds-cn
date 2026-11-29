@@ -350,6 +350,7 @@ int Port_SecondScreen_3DS_NeedsPeriodicRefresh(const SecondScreenSnapshot* snap,
     int regionState;
     int floorPreview;
     int cameraMoving;
+    bool saveResultExpired;
     UI_LOCK();
     tab = sUi.tab;
     settingsPage = sUi.settingsPage;
@@ -358,8 +359,12 @@ int Port_SecondScreen_3DS_NeedsPeriodicRefresh(const SecondScreenSnapshot* snap,
     regionState = sUi.regionState;
     floorPreview = sUi.floorPreview;
     cameraMoving = sMapCameraMoving;
+    saveResultExpired = (tab == SS_TAB_MAP || (tab == SS_TAB_ITEMS && sUi.questView == SS_QUEST_MAIN)) &&
+                        sUi.saveResult && Platform3DS_SystemTick() >= sUi.saveResultUntil;
     UI_UNLOCK();
 
+    /* Repaint the footer once at expiry even if the scene and inventory are idle. */
+    if (saveResultExpired) return 1;
     if (tab == SS_TAB_MAP) {
         if (!Port_Config_BottomMapSkip()) {
             return 1; /* the old unconditional repaint, kept for the A/B */
