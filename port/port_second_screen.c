@@ -281,6 +281,7 @@ static struct {
 #ifdef TMC_3DS
     bool liveSettingsOpen;
     uint8_t resumeTab, liveItem, saveConfirm, saveResult;
+    uint64_t saveResultUntil;
 #endif
     uint8_t wholeMap;    /* map tab: whole-Hyrule view instead of follow cam */
     uint8_t armedRing;   /* 0 none, 1 = next item tap assigns A, 2 = B */
@@ -3669,6 +3670,8 @@ void Port_SecondScreen_PaintInto(uint32_t* pixels, int width, int height, int st
         UI_LOCK();
         const int selected = (int)sUi.liveItem - 1;
         const bool confirm = sUi.saveConfirm;
+        if (sUi.saveResult && Platform3DS_SystemTick() >= sUi.saveResultUntil)
+            sUi.saveResult = 0;
         const int saveResult = sUi.saveResult;
         UI_UNLOCK();
         Port_SecondScreenTheme_DrawPlate(s.px, s.w, s.h, s.stride, 12, 38, 296, 168, 1);
@@ -3870,6 +3873,7 @@ void Port_SecondScreen_OnTap(int x, int y, int longPress) {
             UI_LOCK();
             sUi.saveConfirm = 0;
             sUi.saveResult = saved ? 1 : 2;
+            sUi.saveResultUntil = Platform3DS_SystemTick() + 2 * Platform3DS_TicksPerSecond();
             UI_UNLOCK();
             break;
         }

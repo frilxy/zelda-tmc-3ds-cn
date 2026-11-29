@@ -1,5 +1,9 @@
 # 更新日志（中文版）
 
+## v2.2.16
+
+- 保存结果提示在 2 秒后自动消失。地图黑栏恢复显示地点名，物品页恢复显示选中的道具名或操作提示。
+
 ## v2.2.15
 
 - 正式版加入实时下屏「地图」与「物品与收集」两页。START 或点页签切换，游戏继续运行。
@@ -142,8 +146,4 @@
 
 ## Changelog
 
-- Live map and inventory without pause.
-- Bind items with physical A/B/X/Y.
-- Drag maps and tap Back to return.
-- Original item names and scrolls.
-- Update notes stay on the lower screen.
+- Restore the map label after saving.
