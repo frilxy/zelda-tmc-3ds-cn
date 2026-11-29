@@ -206,7 +206,21 @@ static bool PauseFindLattice(void) {
     return found == 2;
 }
 
-static void PauseMake(void) {
+/* Reflect BG3 alone when a menu's edge tiles do not form a reliable lattice. */
+static uint16_t PauseReflect(int x, int y) {
+    unsigned flip = 0;
+    if (x < 0 || x >= PAUSE_MAP_W) {
+        x = x < 0 ? -1 - x : 2 * PAUSE_MAP_W - 1 - x;
+        flip |= 0x400u;
+    }
+    if (y < 0 || y >= PAUSE_MAP_H) {
+        y = y < 0 ? -1 - y : 2 * PAUSE_MAP_H - 1 - y;
+        flip |= 0x800u;
+    }
+    return sPauseMap[y][x] ^ flip;
+}
+
+static void PauseMake(bool lattice) {
     static uint16_t out[PAUSE_OUT_H][PAUSE_OUT_W];
     /* The commonest entry is the plain background. */
     uint16_t background = sPauseMap[0][0];
@@ -222,10 +236,13 @@ static void PauseMake(void) {
     for (int y = 0; y < PAUSE_OUT_H; ++y)
         for (int x = 0; x < PAUSE_OUT_W; ++x) {
             const int px = x - PAUSE_LEFT, py = y - PAUSE_TOP;
-            out[y][x] = px >= 0 && px < PAUSE_MAP_W && py >= 0 && py < PAUSE_MAP_H ? 0 : PauseVote(px, py, false);
+            if (px >= 0 && px < PAUSE_MAP_W && py >= 0 && py < PAUSE_MAP_H)
+                out[y][x] = 0;
+            else
+                out[y][x] = lattice ? PauseVote(px, py, false) : PauseReflect(px, py);
         }
     /* Caps the edge cuts off the lattice: runs of edge entries their lattice copies disagree with. */
-    for (int side = 0; side < 2; ++side) {
+    for (int side = 0; lattice && side < 2; ++side) {
         const int ex = side ? PAUSE_MAP_W - 1 : 0, c0 = side ? PAUSE_MAP_W - PAUSE_EDGE : 0;
         const int past0 = side ? PAUSE_MAP_W : -PAUSE_EDGE;
         for (int y0 = 0; y0 < PAUSE_MAP_H;) {
@@ -295,7 +312,7 @@ const uint8_t* ScenePictures_PauseIndices(unsigned* firstPalette, bool* remade) 
         if (sPauseIndices == NULL) sPauseIndices = malloc(SCENE_PAUSE_W * SCENE_PAUSE_H);
         if (sPauseIndices == NULL) return NULL;
         memset(sPauseIndices, 0, SCENE_PAUSE_W * SCENE_PAUSE_H);
-        if (PauseFindLattice()) PauseMake();
+        PauseMake(PauseFindLattice());
     }
     *firstPalette = sPauseFirstPalette;
     return sPauseIndices;
