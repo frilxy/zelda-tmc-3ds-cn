@@ -1738,13 +1738,25 @@ int Port_Widescreen_FileSelectCaveShown(void) {
 #endif
 }
 
+#ifdef TMC_3DS
+/* Fast travel loads the same unscrolled BG3 as the native pause menu. Only
+ * enable its menu geometry after the subtask has initialized, including the
+ * fade-out of the map before Subtask_FadeOut restores the room. */
+static bool Port_Widescreen_PauseBackdropScene(void) {
+    extern bool Port_SoftSlots_IsPauseActive(void);
+    if (gMain.task != TASK_GAME) return false;
+    return Port_SoftSlots_IsPauseActive() ||
+           (gMain.substate == GAMEMAIN_SUBTASK && gUI.lastState == SUBTASK_FASTTRAVEL &&
+            (gUI.nextToLoad == 2 || gUI.nextToLoad == 3));
+}
+#endif
+
 /* The pause menu (src/menu/pauseMenu.c): its background of Ezlo caps is BG3 at screen base 30, character
  * base 2, priority 3 (0x1e0b), unscrolled; read from the registers the shown frame was drawn from, while the
  * menu runs (Subtask_PauseMenu tells the soft slots each tick). */
 int Port_Widescreen_PauseBackgroundShown(void) {
 #ifdef TMC_3DS
-    extern bool Port_SoftSlots_IsPauseActive(void);
-    if (!Port_Config_3DSFullViewComboEnabled() || gMain.task != TASK_GAME || !Port_SoftSlots_IsPauseActive())
+    if (!Port_Config_3DSFullViewComboEnabled() || !Port_Widescreen_PauseBackdropScene())
         return 0;
     const unsigned dispcnt = gIoMem[REG_OFFSET_DISPCNT] | (gIoMem[REG_OFFSET_DISPCNT + 1] << 8);
     const unsigned bg3cnt = gIoMem[REG_OFFSET_BG3CNT] | (gIoMem[REG_OFFSET_BG3CNT + 1] << 8);
@@ -1762,9 +1774,8 @@ int Port_Widescreen_PauseBackgroundShown(void) {
  * registers Port_Widescreen_PauseBackgroundShown reads). */
 int Port_Widescreen_PauseWide(void) {
 #ifdef TMC_3DS
-    extern bool Port_SoftSlots_IsPauseActive(void);
-    if (gMain.task != TASK_GAME || !Port_Config_3DSFullViewComboEnabled() || !Port_Config_GpuRenderer() ||
-        !Port_SoftSlots_IsPauseActive())
+    if (!Port_Config_3DSFullViewComboEnabled() || !Port_Config_GpuRenderer() ||
+        !Port_Widescreen_PauseBackdropScene())
         return 0;
     const unsigned dispcnt = gScreen.lcd.displayControl;
     return !(dispcnt & DISPCNT_FORCED_BLANK) && (dispcnt & DISPCNT_BG3_ON) && gScreen.bg3.xOffset == 0 &&
