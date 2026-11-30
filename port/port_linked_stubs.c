@@ -1530,7 +1530,6 @@ static int Port_WidescreenRead3DSView(u32* roomKey, Port3DSFullViewMode* mode) {
 #define WS_TITLE_VIEW_KEY 0x717E5CE5u
 #define WS_FILESELECT_VIEW_KEY 0xF11E5CE5u
 #define WS_PAUSE_VIEW_KEY 0xBA05E5CEu
-#define WS_MAPHINT_VIEW_KEY 0x3A9E5CE5u
 
 /* The title screen in Full View (Western layout: the forest on BG1): drawn at 400x240 with the
  * GBA's screen centred (src/title.c moves the light rays, sword and sprites), the forest from the
@@ -1709,6 +1708,13 @@ int Port_Widescreen_CutsceneViewLive(void) {
 int Port_Widescreen_StretchEdges(void) {
 #ifdef TMC_3DS
     if (!Port_Config_3DSFullViewComboEnabled()) return 0;
+    /* The area-map hint is a fixed 240x160 picture with the area's colour
+     * around it. Leave that picture at 1:1 in the middle and stretch its
+     * outermost pixels over the rest of the view: the map keeps its layout,
+     * and the border becomes one full-screen area colour. */
+    if (gMain.task == TASK_GAME && gMain.substate == GAMEMAIN_SUBTASK &&
+        gUI.lastState == SUBTASK_MAPHINT)
+        return 1;
     if (gMain.task != TASK_TITLE && gMain.task != TASK_FILE_SELECT) return 0;
     const unsigned dispcnt = gIoMem[REG_OFFSET_DISPCNT] | (gIoMem[REG_OFFSET_DISPCNT + 1] << 8);
     if ((dispcnt & DISPCNT_FORCED_BLANK) || !(dispcnt & 0x1F00)) return 1; /* first: a reset fades a blank one */
@@ -1753,7 +1759,6 @@ static bool Port_Widescreen_PauseBackdropScene(void) {
      * when a new map is obtained, and the kinstone target map. */
     switch (gUI.lastState) {
         case SUBTASK_FASTTRAVEL:
-        case SUBTASK_MAPHINT:
         case SUBTASK_LOCALMAPHINT:
             return true;
         default:
@@ -1801,25 +1806,6 @@ int Port_Widescreen_PauseViewLive(void) {
     u32 key;
     Port3DSFullViewMode mode;
     return Port_WidescreenRead3DSView(&key, &mode) && key == WS_PAUSE_VIEW_KEY &&
-           mode == PORT_3DS_FULL_VIEW_OUTDOOR_1X;
-}
-
-/* The area-map hint has no BG3: its 240x160 layers sit on the area's backdrop colour. */
-int Port_Widescreen_MapHintWide(void) {
-#ifdef TMC_3DS
-    if (!Port_Config_3DSFullViewComboEnabled() || gMain.task != TASK_GAME) return 0;
-    if (gMain.substate != GAMEMAIN_SUBTASK || gUI.lastState != SUBTASK_MAPHINT) return 0;
-    if (gUI.nextToLoad != 2 && gUI.nextToLoad != 3) return 0;
-    return !(gScreen.lcd.displayControl & DISPCNT_BG3_ON);
-#else
-    return 0;
-#endif
-}
-
-int Port_Widescreen_MapHintViewLive(void) {
-    u32 key;
-    Port3DSFullViewMode mode;
-    return Port_WidescreenRead3DSView(&key, &mode) && key == WS_MAPHINT_VIEW_KEY &&
            mode == PORT_3DS_FULL_VIEW_OUTDOOR_1X;
 }
 
@@ -2206,8 +2192,7 @@ Port3DSFullViewMode Port_Widescreen_3DSViewMode(void) {
     u32 publishedKey;
     if (!Port_WidescreenRead3DSView(&publishedKey, &publishedMode)) return PORT_3DS_FULL_VIEW_FALLBACK;
     if (publishedKey == WS_CUTSCENE_VIEW_KEY || publishedKey == WS_TITLE_VIEW_KEY ||
-        publishedKey == WS_FILESELECT_VIEW_KEY || publishedKey == WS_PAUSE_VIEW_KEY ||
-        publishedKey == WS_MAPHINT_VIEW_KEY)
+        publishedKey == WS_FILESELECT_VIEW_KEY || publishedKey == WS_PAUSE_VIEW_KEY)
         return publishedMode; /* no map shadows there */
     if (!Port_Widescreen_ShadowsLive()) return PORT_3DS_FULL_VIEW_FALLBACK;
     return publishedMode;
@@ -3033,11 +3018,6 @@ void Port_Widescreen_UpdateShadows(void) {
     if (Port_Widescreen_PauseWide()) {
         virtuappu_mode1_ws_full_view = 1;
         Port_WidescreenPublish3DSView(WS_PAUSE_VIEW_KEY, PORT_3DS_FULL_VIEW_OUTDOOR_1X);
-        return;
-    }
-    if (Port_Widescreen_MapHintWide()) {
-        virtuappu_mode1_ws_full_view = 1;
-        Port_WidescreenPublish3DSView(WS_MAPHINT_VIEW_KEY, PORT_3DS_FULL_VIEW_OUTDOOR_1X);
         return;
     }
 #endif
