@@ -1,5 +1,9 @@
 # 更新日志（中文版）
 
+## v2.2.19
+
+- 风之笛地图外圈改用原版纯蓝底色，避免镜像复制帽饰造成重叠。
+
 ## v2.2.18
 
 - 修复游戏内「预发布」通道检测不到版本的问题。旧格式的预发布条目不再导致整份列表被判为无效。
@@ -157,4 +161,5 @@
 
 - Fix windcrest pins on the world map.
 - Fix the pre-release update channel.
+- Blue ocarina map backdrop.
 - Widescreen ocarina warp map.

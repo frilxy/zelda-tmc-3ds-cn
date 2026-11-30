@@ -206,10 +206,10 @@ static bool PauseFindLattice(void) {
     return found == 2;
 }
 
-/* Tiled BG3 pixels, used when the tile map's own lattice cannot be found
- * (fast travel loads the same cap pattern with a different arrangement).
- * The pattern is copied by its measured pixel period, never mirrored, so
- * the multi-tile caps stay whole. */
+/* BG3 pixels for a menu whose map is not a repeating lattice (fast travel
+ * places its caps by hand: the live map has 11 tile kinds and no period).
+ * Its default-mode entry must not be tiled or mirrored, which would invent
+ * overlapping caps; the wide margin uses the same solid background instead. */
 enum { PAUSE_TILE_W = 240, PAUSE_TILE_H = 160 };
 static uint8_t sPauseTiles[PAUSE_TILE_H][PAUSE_TILE_W];
 
@@ -252,56 +252,18 @@ static uint8_t PauseDominantIndex(void) {
     return (uint8_t)best;
 }
 
-static bool PausePeriodMatches(int dx, int dy, uint8_t background) {
-    int compared = 0, mismatch = 0;
-    for (int y = 0; y < PAUSE_TILE_H; y += 2)
-        for (int x = 0; x < PAUSE_TILE_W; x += 2) {
-            const int x2 = x + dx, y2 = y + dy;
-            if (x2 < 0 || x2 >= PAUSE_TILE_W || y2 < 0 || y2 >= PAUSE_TILE_H) continue;
-            const uint8_t a = sPauseTiles[y][x], b = sPauseTiles[y2][x2];
-            if (a == background && b == background) continue;
-            ++compared;
-            if (a != b) ++mismatch;
-        }
-    return compared >= 128 && mismatch * 200 <= compared;
-}
-
-static int PausePeriodX(uint8_t background) {
-    for (int p = 8; p <= PAUSE_TILE_W - 64; p += 8)
-        if (PausePeriodMatches(p, 0, background)) return p;
-    return 0;
-}
-
-static int PausePeriodY(uint8_t background) {
-    for (int p = 8; p <= PAUSE_TILE_H - 32; p += 8)
-        if (PausePeriodMatches(0, p, background)) return p;
-    return 0;
-}
-
 static void PauseMakeExtension(void) {
     unsigned highest;
     sPauseFirstPalette = PauseBankRange(&highest);
     PauseRenderTiles(sPauseFirstPalette);
     const uint8_t background = PauseDominantIndex();
-    const int periodX = highest < sPauseFirstPalette + 4 ? PausePeriodX(background) : 0;
-    const int periodY = highest < sPauseFirstPalette + 4 ? PausePeriodY(background) : 0;
     const int originX = (SCENE_PAUSE_W - PAUSE_TILE_W) / 2;
     const int originY = (SCENE_PAUSE_H - PAUSE_TILE_H) / 2;
     for (int y = 0; y < SCENE_PAUSE_H; ++y)
         for (int x = 0; x < SCENE_PAUSE_W; ++x) {
             const int sx = x - originX, sy = y - originY;
-            uint8_t index = 0;
-            if (sx < 0 || sx >= PAUSE_TILE_W || sy < 0 || sy >= PAUSE_TILE_H) {
-                if (periodX && periodY) {
-                    int mx = sx % periodX, my = sy % periodY;
-                    if (mx < 0) mx += periodX;
-                    if (my < 0) my += periodY;
-                    index = sPauseTiles[my][mx];
-                } else {
-                    index = background;
-                }
-            }
-            sPauseIndices[y * SCENE_PAUSE_W + x] = index;
+            sPauseIndices[y * SCENE_PAUSE_W + x] =
+                (sx >= 0 && sx < PAUSE_TILE_W && sy >= 0 && sy < PAUSE_TILE_H) ? 0 : background;
         }
 }
 
