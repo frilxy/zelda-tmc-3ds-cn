@@ -44,6 +44,18 @@ int main(int argc,char **argv) {
  r=json_array();assert(parse(r,true,false,&out)==0);
  json_array_append_new(r,make("v3.2-E2",true,false));json_array_append_new(r,make("v3.2-E10",true,false));
  json_array_append_new(r,make("v3.3",false,false));assert(parse(r,true,false,&out)==1&&!strcmp(out.version,"v3.2-E10"));json_decref(r);
+ /* Legacy ZIP-only tag names (the live v2.1c) are skipped, not channel failures. */
+ json_t *legacy=json_pack("{s:s,s:b,s:b,s:[{s:s}]}","tag_name","v2.1c","draft",0,"prerelease",true,"assets",
+   "name","tmc-3ds-packages-JP.zip");
+ r=json_array();json_array_append_new(r,legacy);
+ json_array_append_new(r,make("v3.2-E2",true,false));
+ assert(parse(r,true,false,&out)==1&&!strcmp(out.version,"v3.2-E2"));json_decref(r);
+ r=json_array();json_array_append_new(r,json_pack("{s:s,s:b,s:b,s:[{s:s}]}","tag_name","v2.1c","draft",0,
+   "prerelease",true,"assets","name","tmc-3ds-packages-JP.zip"));assert(parse(r,true,false,&out)==0);json_decref(r);
+ /* A supported version with broken metadata still fails closed. */
+ r=json_array();json_t *broken=make("v3.2-E3",true,false);
+ json_object_set_new(json_array_get(json_object_get(broken,"assets"),0),"digest",json_string("sha256:abc"));
+ json_array_append_new(r,broken);assert(parse(r,true,false,&out)==-1);json_decref(r);
  r=make("v3.1",false,true);assert(parse(r,false,true,&out)==1);json_decref(r);
  assert(Update_ParseRelease("{}garbage",9,false,false,&out)==-1);
  assert(Update_ParseRelease("{\"draft\":false,\"draft\":true}",28,false,false,&out)==-1);
