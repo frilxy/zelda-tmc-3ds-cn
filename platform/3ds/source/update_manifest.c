@@ -89,6 +89,10 @@ int Update_ParseRelease(const char *data, size_t size, bool pre, bool homebrew, 
     size_t i; json_t *o;
     json_array_foreach(root, i, o) {
       if (!json_is_true(json_object_get(o, "prerelease"))) continue;
+      /* Releases predating the current version scheme (e.g. v2.1c, a ZIP-only
+       * build) cannot be installed and must not invalidate the whole channel. */
+      char tag[48];
+      if (!text(o, "tag_name", tag, sizeof(tag)) || !Update_ValidVersion(tag)) continue;
       UpdateRelease r;
       if (!candidate(o, true, homebrew, &r)) { result = -1; break; }
       if (!result || Update_IsNewer(r.version, out->version)) *out = r;
