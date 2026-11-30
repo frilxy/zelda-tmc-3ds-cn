@@ -1,5 +1,9 @@
 # 更新日志（中文版）
 
+## v2.2.21
+
+- 获得新地图和幸福碎片目标地图的固定画面现在居中，宽屏背景铺满全屏。
+
 ## v2.2.20
 
 - 风之笛传送地图外圈按原版 30×20 背景循环铺满，帽饰连续，不再出现镜像重叠。
@@ -166,4 +170,5 @@
 - Fix windcrest pins on the world map.
 - Fix the pre-release update channel.
 - Repeat the ocarina map backdrop.
+- Widescreen map hint screens.
 - Widescreen ocarina warp map.
