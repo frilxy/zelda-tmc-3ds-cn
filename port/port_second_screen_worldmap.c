@@ -131,7 +131,7 @@ typedef struct {
     int32_t x, y;
 } WorldMapPin;
 static WorldMapPin sWindcrestPins[8];
-static int sWindcrestPinsReady = 0;
+static uint8_t sWindcrestPinsReady;
 
 /* One fetched gfx-group entry: `data` points either into gRomData or at an
  * owned decompression buffer (owned != NULL, free after composing). */
@@ -493,39 +493,23 @@ int Port_SecondScreenWorldMap_LocatePlayer(uint8_t area, int32_t areaX, int32_t 
     return 1;
 }
 
-/* Windcrest pin positions are ROM constants: gUnk_08128024[bit] gives the
- * warp's area/room/room-local landing point, the area's RoomHeader adds the
- * room's world origin (sub_080A6EE0's exact recipe). Computed once, lazily,
- * because gAreaRoomHeaders is resolved from the loaded ROM — until it's
- * readable we report not-ready and the caller just retries. */
-static int EnsureWindcrestPins(void) {
-    int i;
+/* Use the same warp and room coordinates as the original fast-travel map.
+ * Resolve each pin separately so one unavailable room cannot hide the rest. */
+static int EnsureWindcrestPin(int id) {
+    const unsigned bit = 1u << id;
+    if (sWindcrestPinsReady & bit) return 1;
+    if (gRomData == NULL || gRomSize == 0) return 0;
 
-    if (sWindcrestPinsReady) {
-        return 1;
-    }
-    if (gRomData == NULL || gRomSize == 0) {
-        return 0;
-    }
+    const Transition* warp = &gUnk_08128024[id];
+    if (warp->area >= 0x90 || warp->room >= MAX_ROOMS) return 0;
+    const RoomHeader* table = gAreaRoomHeaders[warp->area];
+    if (!Port_IsRoomHeaderPtrReadable(table)) return 0;
 
-    for (i = 0; i < 8; i++) {
-        const Transition* warp = &gUnk_08128024[i];
-        const RoomHeader* table;
-        int32_t worldX, worldY;
-
-        if (warp->area >= 0x90 || warp->room >= MAX_ROOMS) { /* AREA_COUNT (port_rom.c) */
-            return 0;
-        }
-        table = gAreaRoomHeaders[warp->area];
-        if (!Port_IsRoomHeaderPtrReadable(table)) {
-            return 0;
-        }
-        worldX = (int32_t)warp->endX + table[warp->room].map_x;
-        worldY = (int32_t)warp->endY + table[warp->room].map_y;
-        sWindcrestPins[i].x = ClampMapX(WorldToMapX(worldX));
-        sWindcrestPins[i].y = ClampMapY(worldY * 160 / 0xF90 + 0xC);
-    }
-    sWindcrestPinsReady = 1;
+    const int32_t worldX = (uint16_t)warp->endX + table[warp->room].map_x;
+    const int32_t worldY = (uint16_t)warp->endY + table[warp->room].map_y;
+    sWindcrestPins[id].x = ClampMapX(WorldToMapX(worldX));
+    sWindcrestPins[id].y = ClampMapY(worldY * 160 / 0xF90 + 0xC);
+    sWindcrestPinsReady |= bit;
     return 1;
 }
 
@@ -589,7 +573,7 @@ int Port_SecondScreenWorldMap_GetWindcrestPin(int32_t windcrestId, int32_t* outM
     /* windcrestId is the bit index within gSave.windcrests' upper byte:
      * 0 = WINDCREST_MT_CRENEL (bit 24) ... 7 = WINDCREST_MINISH_WOODS
      * (bit 31), the same index the fast-travel cursor uses. */
-    if (windcrestId < 0 || windcrestId >= 8 || !EnsureWindcrestPins()) {
+    if (windcrestId < 0 || windcrestId >= 8 || !EnsureWindcrestPin(windcrestId)) {
         return 0;
     }
     if (outMapX) {
