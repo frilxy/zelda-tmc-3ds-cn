@@ -3562,7 +3562,8 @@ static void PaintLiveInventory(const SSurf* s, TargetList* tl, const SecondScree
         if (!bottle) Port_SecondScreenTheme_DrawWell(s->px, s->w, s->h, s->stride, x, y, w, 23, 1);
         Port_SecondScreenRender_DrawItemIcon(s->px, s->w, s->h, s->stride, x + (w - 16) / 2, y + 2, 1, art);
         DrawItemAmmoCount(s, snap, art, x + w - 14, y + 11, 1);
-        if (i == selected || i == snap->equippedSlotA || i == snap->equippedSlotB)
+        if (i == selected || i == snap->equippedSlotA || i == snap->equippedSlotB ||
+            i == snap->equippedSlotX || i == snap->equippedSlotY)
             Port_SecondScreenTheme_DrawBrackets(s->px, s->w, s->h, s->stride, x, y, w, 23, 1,
                 Port_SecondScreenTheme_Color(i == selected ? SSC_MENU_RED : SSC_BORDER_LIGHT));
         if (item) AddTarget(tl, x, y, x + w, y + 23, SS_ACT_LIVE_PICK, i);
