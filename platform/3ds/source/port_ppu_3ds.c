@@ -244,6 +244,7 @@ static bool sFileSelectFrame;
 /* Or the pause menu at 400x240 (Port_Widescreen_PauseViewLive): its BGs in the middle, its background's extension
  * (made from the game's own, ScenePictures_PauseIndices) as BG3 around them. */
 static bool sPauseFrame;
+static bool sMapHintFrame;
 /* The frame being built shows a vertical Minish path (the Crenel paths' shaft, the grass corridor) with its strips
  * (ScenePictures_ShaftView): the BGs they are
  * drawn as (bits), the left strip's left edge on the frame and each layer's top, rows and loop. */
@@ -314,7 +315,7 @@ static void FillPreparedFrameView(PpuGpu3DSFrameView* view) {
     view->bg3Repeat = virtuappu_mode1_bg3_repeat || virtuappu_mode1_ws_full_view != 0;
     view->bgRepeatMask = virtuappu_mode1_bg_repeat_mask;
     view->pictureMask = virtuappu_mode1_bg1_picture != NULL ? 0x2u : sFileSelectFrame || sPauseFrame ? 0x8u : 0u;
-    view->bgNativeMask = sFileSelectFrame || sPauseFrame ? 0xFu : 0u;
+    view->bgNativeMask = sFileSelectFrame || sPauseFrame || sMapHintFrame ? 0xFu : 0u;
     view->scrollPictureMask = sShaftMask;
     view->scrollPictureX = sShaftX;
     view->scrollPictureStripWidth = SCENE_SHAFT_STRIP_W;
@@ -1216,6 +1217,8 @@ static void PresentFrame(void) {
         if (!title && !Port_Widescreen_TitleWide()) ScenePictures_Release();
         sFileSelectFrame = wideFrame && Port_Widescreen_FileSelectViewLive();
         sPauseFrame = wideFrame && !title && !sFileSelectFrame && Port_Widescreen_PauseViewLive();
+        sMapHintFrame = wideFrame && !title && !sFileSelectFrame && !sPauseFrame &&
+                        Port_Widescreen_MapHintViewLive();
         unsigned pauseFirstPalette = 0;
         bool pauseRemade = false;
         const uint8_t* pauseIndices = sPauseFrame ? ScenePictures_PauseIndices(&pauseFirstPalette, &pauseRemade) : NULL;
