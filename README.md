@@ -5,7 +5,7 @@
 > [!IMPORTANT]
 > **要玩中文剧情，必须自备已应用 Angel Team SP4 汉化补丁的 `.gba` ROM。** 下载安装 CIA 后，还要把汉化 ROM 放进 SD 卡的指定目录。CIA 负责 3DS 移植和下屏中文界面，游戏剧情、对话和游戏内文本由 SP4 ROM 提供。本项目的下载包不包含 ROM 或汉化补丁。
 
-[下载最新正式版 JP CIA](https://github.com/frilxy/zelda-tmc-3ds-cn/releases/latest) · [查看全部版本](https://github.com/frilxy/zelda-tmc-3ds-cn/releases) · [正式版对应源码](https://github.com/frilxy/zelda-tmc-3ds-cn/tree/v2.2.16)
+[下载最新正式版 JP CIA](https://github.com/frilxy/zelda-tmc-3ds-cn/releases/latest) · [查看全部版本](https://github.com/frilxy/zelda-tmc-3ds-cn/releases) · [正式版对应源码](https://github.com/frilxy/zelda-tmc-3ds-cn/tree/v2.2.20)
 
 <img width="1672" height="941" alt="《缩小帽》3DS 中文版双屏展示" src="https://github.com/user-attachments/assets/db99e777-12a2-4222-86c3-7c8f14062586" />
 
@@ -55,8 +55,8 @@
 | 双屏地图、任务状态与触屏道具 | 双屏设计沿用 `samyost1/tmc-android`，Raekwon1603 参与 Android 打包和平台工作，EstebanPdN 将双屏方案移植到 Nintendo 3DS。 [Android 双屏移植](https://github.com/samyost1/tmc-android) · [Android 平台改动](https://github.com/Raekwon1603/tmc-android) · [原始 3DS 移植](https://github.com/EstebanPdN/zelda-tmc-3ds) |
 | 原生 3DS 输入和音频、机型性能配置、诊断、应用内更新 | 源自 EstebanPdN 的 3DS 移植。本仓库的更新器跟踪自己的发布页。 [上游 v2.2](https://github.com/EstebanPdN/zelda-tmc-3ds/tree/v2.2) |
 | Full View、相邻房间、裸眼立体 3D、GPU 改进、启动动画、X／Y 道具键 | 移植自 `tinaut1986` 的 `v0.4.7`。该 fork 还提供了 AI 补景资源，以及本仓库采用的宽屏剧情走位、丘丘特效、睡眠气泡及脚本上下文修复。 [tinaut1986 v0.4.7](https://github.com/tinaut1986/zelda-tmc-3ds/tree/v0.4.7) · [移植 PR](https://github.com/frilxy/zelda-tmc-3ds-cn/pull/34) |
-| 游戏剧情、对话和游戏内文本的简体中文翻译 | 由 **Angel Team SP4 汉化组**提供。程序从用户放入的 SP4 ROM 读取文本，并按其编码显示。 [ROM 识别与文本配置](https://github.com/frilxy/zelda-tmc-3ds-cn/blob/v2.2.16/port/port_rom_profile.c) |
-| SP4 兼容、中文下屏和布局、独立存档 | 本仓库适配 SP4 的 ROM 识别和文本编码，汉化下屏菜单、地图及设置，调整字库、按钮和卢比位置，并区分原版日版与 SP4 的存档。下屏采用 Fusion Pixel 和 GNU Unifont 字形。 [正式版更新日志](https://github.com/frilxy/zelda-tmc-3ds-cn/blob/v2.2.16/CHANGELOG-cn.md) · [字库与授权](FONT-NOTICE.md) |
+| 游戏剧情、对话和游戏内文本的简体中文翻译 | 由 **Angel Team SP4 汉化组**提供。程序从用户放入的 SP4 ROM 读取文本，并按其编码显示。 [ROM 识别与文本配置](https://github.com/frilxy/zelda-tmc-3ds-cn/blob/v2.2.20/port/port_rom_profile.c) |
+| SP4 兼容、中文下屏和布局、独立存档 | 本仓库适配 SP4 的 ROM 识别和文本编码，汉化下屏菜单、地图及设置，调整字库、按钮和卢比位置，并区分原版日版与 SP4 的存档。下屏采用 Fusion Pixel 和 GNU Unifont 字形。 [正式版更新日志](https://github.com/frilxy/zelda-tmc-3ds-cn/blob/v2.2.20/CHANGELOG-cn.md) · [字库与授权](FONT-NOTICE.md) |
 | 随机化模式 | 沿用 Project Picori 的原生随机化模块，其规则和道具池源自 Minish Maker Randomizer。正常与随机化进度分开保存。 [随机化模块说明](port/rando/README.md) · [Minish Maker Randomizer](https://github.com/minishmaker/randomizer) |
 
 ## 更新与反馈
