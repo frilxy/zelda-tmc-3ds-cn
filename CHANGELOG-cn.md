@@ -1,5 +1,9 @@
 # 更新日志（中文版）
 
+## v2.2.20
+
+- 风之笛传送地图外圈按原版 30×20 背景循环铺满，帽饰连续，不再出现镜像重叠。
+
 ## v2.2.19
 
 - 风之笛地图外圈改用原版纯蓝底色，避免镜像复制帽饰造成重叠。
@@ -161,5 +165,5 @@
 
 - Fix windcrest pins on the world map.
 - Fix the pre-release update channel.
-- Blue ocarina map backdrop.
+- Repeat the ocarina map backdrop.
 - Widescreen ocarina warp map.
