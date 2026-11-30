@@ -1,5 +1,9 @@
 # 更新日志（中文版）
 
+## v2.2.23
+
+- 修复玩家道具没有碰撞框时，敌人碰撞判断读取空指针导致的死机。
+
 ## v2.2.22
 
 - ZR 键现在也可触发加速。
@@ -177,4 +181,5 @@
 - Repeat the ocarina map backdrop.
 - Widescreen map hint screens.
 - ZR turbo and X/Y item frames.
+- Fix a null hitbox crash.
 - Widescreen ocarina warp map.
