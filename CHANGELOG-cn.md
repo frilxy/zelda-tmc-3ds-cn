@@ -1,5 +1,10 @@
 # 更新日志（中文版）
 
+## v2.2.18
+
+- 修复游戏内「预发布」通道检测不到版本的问题。旧格式的预发布条目不再导致整份列表被判为无效。
+- 风之笛传送地图在「宽屏」与「点对点」下铺满上屏，地图、光标和确认框保持原比例。
+
 ## v2.2.17
 
 - 修复下屏世界地图的风之印记显示。已激活的传送点以清晰的绿色图钉显示，可在「游戏玩法」中开关。
@@ -151,3 +156,5 @@
 ## Changelog
 
 - Fix windcrest pins on the world map.
+- Fix the pre-release update channel.
+- Widescreen ocarina warp map.
