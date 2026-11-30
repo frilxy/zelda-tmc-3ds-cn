@@ -146,6 +146,14 @@ u32 sub_0804A044(Entity* entA, Entity* entB, u32 arg2) {
     s32 xDiff;
     s32 flags;
 
+    /* Player items can be in the entity list with a collision layer but no
+     * hitbox (visual effects etc.). Enemy4D_Action1 -> sub_0803EFAC passes
+     * such an item here; dereferencing its hitbox crashed at 0x00151ED8
+     * (crash_dump_00000004, data abort, FAR 0). A missing hitbox has no
+     * direction, exactly like a missing target. */
+    if (entA == NULL || entB == NULL || entA->hitbox == NULL || entB->hitbox == NULL)
+        return 0xFF;
+
     if ((entB->collisionLayer & entA->collisionLayer) != 0) {
         flags = 0;
         xDiff = entB->x.HALF.HI + entB->hitbox->offset_x - entA->x.HALF.HI - entA->hitbox->offset_x;
