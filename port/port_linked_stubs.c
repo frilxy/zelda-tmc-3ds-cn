@@ -1745,9 +1745,19 @@ int Port_Widescreen_FileSelectCaveShown(void) {
 static bool Port_Widescreen_PauseBackdropScene(void) {
     extern bool Port_SoftSlots_IsPauseActive(void);
     if (gMain.task != TASK_GAME) return false;
-    return Port_SoftSlots_IsPauseActive() ||
-           (gMain.substate == GAMEMAIN_SUBTASK && gUI.lastState == SUBTASK_FASTTRAVEL &&
-            (gUI.nextToLoad == 2 || gUI.nextToLoad == 3));
+    if (Port_SoftSlots_IsPauseActive()) return true;
+    if (gMain.substate != GAMEMAIN_SUBTASK || (gUI.nextToLoad != 2 && gUI.nextToLoad != 3)) return false;
+    /* Subtasks that reuse the pause menu's fixed 240x160 framework (sub_080A4D34 /
+     * sub_080A4DB8) and its BG3 background: the warp map, the area-map hint shown
+     * when a new map is obtained, and the kinstone target map. */
+    switch (gUI.lastState) {
+        case SUBTASK_FASTTRAVEL:
+        case SUBTASK_MAPHINT:
+        case SUBTASK_LOCALMAPHINT:
+            return true;
+        default:
+            return false;
+    }
 }
 #endif
 
