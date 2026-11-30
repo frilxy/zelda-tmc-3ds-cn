@@ -56,6 +56,7 @@ typedef struct {
     uint8_t equippedB;
 #ifdef TMC_3DS
     uint8_t equippedX, equippedY;
+    uint8_t equippedSlotX, equippedSlotY;
 #endif
     /* Menu slot (grid index) each equipped item lives in, 0xFF if none.
      * Published alongside the raw ids because variants of one item (e.g.

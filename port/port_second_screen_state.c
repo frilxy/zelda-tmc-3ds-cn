@@ -120,6 +120,8 @@ void Port_SecondScreenState_Publish(void) {
 #ifdef TMC_3DS
         next.equippedX = Port_SoftSlots_GetAssignment(0);
         next.equippedY = Port_SoftSlots_GetAssignment(1);
+        next.equippedSlotX = next.equippedX ? gItemMetaData[next.equippedX].menuSlot : 0xFF;
+        next.equippedSlotY = next.equippedY ? gItemMetaData[next.equippedY].menuSlot : 0xFF;
 #endif
         next.equippedSlotA = next.equippedA ? gItemMetaData[next.equippedA].menuSlot : 0xFF;
         next.equippedSlotB = next.equippedB ? gItemMetaData[next.equippedB].menuSlot : 0xFF;

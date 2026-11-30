@@ -209,7 +209,11 @@ bool Platform3DS_IsRunning(void) { return sRunning; }
 bool Platform3DS_IsNew3DS(void) { return sIsNew3DS; }
 bool Platform3DS_CanUseCore1(void) { return sCore1Available; }
 unsigned Platform3DS_Core1TimeLimit(void) { return sCore1TimeLimit; }
-bool Platform3DS_TurboHeld(void) { return sIsNew3DS && sCStickHeld; }
+bool Platform3DS_TurboHeld(void) {
+    /* On a New 3DS the C-stick (or ZR) speeds the game up. ZR is only
+     * present there, so the old model keeps its C-stick-free behaviour. */
+    return (sIsNew3DS && sCStickHeld) || (sHeld & KEY_ZR) != 0;
+}
 unsigned Platform3DS_TurboMultiplier(void) { return sTurboMultiplier; }
 void Platform3DS_SetTurboMultiplier(unsigned multiplier) {
     sTurboMultiplier = multiplier < 2 ? 2 : (multiplier > 5 ? 5 : multiplier);

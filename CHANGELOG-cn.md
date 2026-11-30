@@ -1,5 +1,10 @@
 # 更新日志（中文版）
 
+## v2.2.22
+
+- ZR 键现在也可触发加速。
+- 道具页中绑定到 X/Y 的道具现在会显示与原版 A/B 相同的选中框。
+
 ## v2.2.21
 
 - 获得新地图和幸福碎片目标地图的固定画面现在居中，宽屏背景铺满全屏。
@@ -171,4 +176,5 @@
 - Fix the pre-release update channel.
 - Repeat the ocarina map backdrop.
 - Widescreen map hint screens.
+- ZR turbo and X/Y item frames.
 - Widescreen ocarina warp map.
