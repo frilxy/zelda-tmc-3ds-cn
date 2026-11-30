@@ -836,8 +836,7 @@ void Port_Draw_SetPauseHudBeside(int on) {
 
 static int WideSpritesBegin(void) {
     if (sWideCollect) return -1;
-    sWidePause = !Port_Widescreen_FileSelectWide() &&
-                 (Port_Widescreen_PauseWide() || Port_Widescreen_MapHintWide());
+    sWidePause = !Port_Widescreen_FileSelectWide() && Port_Widescreen_PauseWide();
     if (!sWidePause && !Port_Widescreen_FileSelectWide()) return -1;
     sWideCollect = 1;
     return gOAMControls.updated;

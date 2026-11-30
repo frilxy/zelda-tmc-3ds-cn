@@ -134,11 +134,6 @@ int Port_Widescreen_PauseBackgroundShown(void);
  * screen (the L and R buttons) shows whole. Wide: the game produces it this tick; ViewLive: the published frame is it. */
 int Port_Widescreen_PauseWide(void);
 int Port_Widescreen_PauseViewLive(void);
-/* The area-map hint drawn when a new map is obtained: a fixed 240x160 screen with BG3 off and
- * the area's colour as backdrop. Wide: the game produces it this tick; ViewLive: the published
- * frame is it. The 240x160 layers are centred and the view's backdrop fills the rest. */
-int Port_Widescreen_MapHintWide(void);
-int Port_Widescreen_MapHintViewLive(void);
 /* The file select drawn at 400x240 by the GPU renderer (port_linked_stubs.c): its windows and text
  * (BG0-BG2) and its cave (BG3) in the middle, the cave extended around them as BG3, the sprites
  * moved into the middle by port_draw.c. Wide: the game produces it this tick; ViewLive: the
