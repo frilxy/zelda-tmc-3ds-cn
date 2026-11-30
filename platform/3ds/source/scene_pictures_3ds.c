@@ -206,72 +206,12 @@ static bool PauseFindLattice(void) {
     return found == 2;
 }
 
-/* BG3 pixels for a menu whose map is not a repeating lattice (fast travel
- * places its caps by hand: the live map has 11 tile kinds and no period).
- * Its default-mode entry must not be tiled or mirrored, which would invent
- * overlapping caps; the wide margin uses the same solid background instead. */
-enum { PAUSE_TILE_W = 240, PAUSE_TILE_H = 160 };
-static uint8_t sPauseTiles[PAUSE_TILE_H][PAUSE_TILE_W];
-
-static unsigned PauseBankRange(unsigned* highest) {
-    unsigned lowest = 15;
-    *highest = 0;
-    for (int y = 0; y < PAUSE_MAP_H; ++y)
-        for (int x = 0; x < PAUSE_MAP_W; ++x) {
-            const uint16_t e = sPauseMap[y][x];
-            if (!e) continue;
-            const unsigned bank = e >> 12;
-            if (bank < lowest) lowest = bank;
-            if (bank > *highest) *highest = bank;
-        }
-    return lowest > 12 ? 12 : lowest;
-}
-
-static void PauseRenderTiles(unsigned firstPalette) {
-    for (int y = 0; y < PAUSE_TILE_H; ++y)
-        for (int x = 0; x < PAUSE_TILE_W; ++x) {
-            const uint16_t e = sPauseMap[y >> 3][x >> 3];
-            uint8_t index = 0;
-            if (e) {
-                const unsigned r = (e & 0x800) ? 7u - (y & 7u) : (y & 7u), c = (e & 0x400) ? 7u - (x & 7u) : (x & 7u);
-                const uint8_t b = gVram[0x8000u + (e & 0x3FFu) * 32u + r * 4u + c / 2u];
-                const unsigned i = (c & 1u) ? b >> 4 : b & 15u;
-                if (i) index = (uint8_t)(((e >> 12) - firstPalette) * 16u + i);
-            }
-            sPauseTiles[y][x] = index;
-        }
-}
-
-static uint8_t PauseDominantIndex(void) {
-    unsigned counts[256] = {0};
-    for (int y = 0; y < PAUSE_TILE_H; ++y)
-        for (int x = 0; x < PAUSE_TILE_W; ++x) ++counts[sPauseTiles[y][x]];
-    unsigned best = 0;
-    for (unsigned i = 1; i < 256; ++i)
-        if (counts[i] > counts[best]) best = i;
-    return (uint8_t)best;
-}
-
-static void PauseMakeExtension(void) {
-    unsigned highest;
-    sPauseFirstPalette = PauseBankRange(&highest);
-    PauseRenderTiles(sPauseFirstPalette);
-    const uint8_t background = PauseDominantIndex();
-    const int originX = (SCENE_PAUSE_W - PAUSE_TILE_W) / 2;
-    const int originY = (SCENE_PAUSE_H - PAUSE_TILE_H) / 2;
-    for (int y = 0; y < SCENE_PAUSE_H; ++y)
-        for (int x = 0; x < SCENE_PAUSE_W; ++x) {
-            const int sx = x - originX, sy = y - originY;
-            sPauseIndices[y * SCENE_PAUSE_W + x] =
-                (sx >= 0 && sx < PAUSE_TILE_W && sy >= 0 && sy < PAUSE_TILE_H) ? 0 : background;
-        }
-}
-
+/* The fast travel screen's BG3 is a 30x20 arrangement of hand-placed caps
+ * with no repeat inside the map (its last two tile columns and twelve tile
+ * rows are empty). Repeating that 30x20 screen continues the game's own
+ * pattern; the seams fall under the stone frame, so no cap is mirrored or
+ * duplicated on top of another. */
 static void PauseMake(bool lattice) {
-    if (!lattice) {
-        PauseMakeExtension();
-        return;
-    }
     static uint16_t out[PAUSE_OUT_H][PAUSE_OUT_W];
     /* The commonest entry is the plain background. */
     uint16_t background = sPauseMap[0][0];
@@ -289,11 +229,14 @@ static void PauseMake(bool lattice) {
             const int px = x - PAUSE_LEFT, py = y - PAUSE_TOP;
             if (px >= 0 && px < PAUSE_MAP_W && py >= 0 && py < PAUSE_MAP_H)
                 out[y][x] = 0;
-            else
+            else if (lattice)
                 out[y][x] = PauseVote(px, py, false);
+            else
+                out[y][x] = sPauseMap[((py % PAUSE_MAP_H) + PAUSE_MAP_H) % PAUSE_MAP_H]
+                                     [((px % PAUSE_MAP_W) + PAUSE_MAP_W) % PAUSE_MAP_W];
         }
     /* Caps the edge cuts off the lattice: runs of edge entries their lattice copies disagree with. */
-    for (int side = 0; side < 2; ++side) {
+    for (int side = 0; lattice && side < 2; ++side) {
         const int ex = side ? PAUSE_MAP_W - 1 : 0, c0 = side ? PAUSE_MAP_W - PAUSE_EDGE : 0;
         const int past0 = side ? PAUSE_MAP_W : -PAUSE_EDGE;
         for (int y0 = 0; y0 < PAUSE_MAP_H;) {
