@@ -206,21 +206,110 @@ static bool PauseFindLattice(void) {
     return found == 2;
 }
 
-/* Reflect BG3 alone when a menu's edge tiles do not form a reliable lattice. */
-static uint16_t PauseReflect(int x, int y) {
-    unsigned flip = 0;
-    if (x < 0 || x >= PAUSE_MAP_W) {
-        x = x < 0 ? -1 - x : 2 * PAUSE_MAP_W - 1 - x;
-        flip |= 0x400u;
-    }
-    if (y < 0 || y >= PAUSE_MAP_H) {
-        y = y < 0 ? -1 - y : 2 * PAUSE_MAP_H - 1 - y;
-        flip |= 0x800u;
-    }
-    return sPauseMap[y][x] ^ flip;
+/* Tiled BG3 pixels, used when the tile map's own lattice cannot be found
+ * (fast travel loads the same cap pattern with a different arrangement).
+ * The pattern is copied by its measured pixel period, never mirrored, so
+ * the multi-tile caps stay whole. */
+enum { PAUSE_TILE_W = 240, PAUSE_TILE_H = 160 };
+static uint8_t sPauseTiles[PAUSE_TILE_H][PAUSE_TILE_W];
+
+static unsigned PauseBankRange(unsigned* highest) {
+    unsigned lowest = 15;
+    *highest = 0;
+    for (int y = 0; y < PAUSE_MAP_H; ++y)
+        for (int x = 0; x < PAUSE_MAP_W; ++x) {
+            const uint16_t e = sPauseMap[y][x];
+            if (!e) continue;
+            const unsigned bank = e >> 12;
+            if (bank < lowest) lowest = bank;
+            if (bank > *highest) *highest = bank;
+        }
+    return lowest > 12 ? 12 : lowest;
+}
+
+static void PauseRenderTiles(unsigned firstPalette) {
+    for (int y = 0; y < PAUSE_TILE_H; ++y)
+        for (int x = 0; x < PAUSE_TILE_W; ++x) {
+            const uint16_t e = sPauseMap[y >> 3][x >> 3];
+            uint8_t index = 0;
+            if (e) {
+                const unsigned r = (e & 0x800) ? 7u - (y & 7u) : (y & 7u), c = (e & 0x400) ? 7u - (x & 7u) : (x & 7u);
+                const uint8_t b = gVram[0x8000u + (e & 0x3FFu) * 32u + r * 4u + c / 2u];
+                const unsigned i = (c & 1u) ? b >> 4 : b & 15u;
+                if (i) index = (uint8_t)(((e >> 12) - firstPalette) * 16u + i);
+            }
+            sPauseTiles[y][x] = index;
+        }
+}
+
+static uint8_t PauseDominantIndex(void) {
+    unsigned counts[256] = {0};
+    for (int y = 0; y < PAUSE_TILE_H; ++y)
+        for (int x = 0; x < PAUSE_TILE_W; ++x) ++counts[sPauseTiles[y][x]];
+    unsigned best = 0;
+    for (unsigned i = 1; i < 256; ++i)
+        if (counts[i] > counts[best]) best = i;
+    return (uint8_t)best;
+}
+
+static bool PausePeriodMatches(int dx, int dy, uint8_t background) {
+    int compared = 0, mismatch = 0;
+    for (int y = 0; y < PAUSE_TILE_H; y += 2)
+        for (int x = 0; x < PAUSE_TILE_W; x += 2) {
+            const int x2 = x + dx, y2 = y + dy;
+            if (x2 < 0 || x2 >= PAUSE_TILE_W || y2 < 0 || y2 >= PAUSE_TILE_H) continue;
+            const uint8_t a = sPauseTiles[y][x], b = sPauseTiles[y2][x2];
+            if (a == background && b == background) continue;
+            ++compared;
+            if (a != b) ++mismatch;
+        }
+    return compared >= 128 && mismatch * 200 <= compared;
+}
+
+static int PausePeriodX(uint8_t background) {
+    for (int p = 8; p <= PAUSE_TILE_W - 64; p += 8)
+        if (PausePeriodMatches(p, 0, background)) return p;
+    return 0;
+}
+
+static int PausePeriodY(uint8_t background) {
+    for (int p = 8; p <= PAUSE_TILE_H - 32; p += 8)
+        if (PausePeriodMatches(0, p, background)) return p;
+    return 0;
+}
+
+static void PauseMakeExtension(void) {
+    unsigned highest;
+    sPauseFirstPalette = PauseBankRange(&highest);
+    PauseRenderTiles(sPauseFirstPalette);
+    const uint8_t background = PauseDominantIndex();
+    const int periodX = highest < sPauseFirstPalette + 4 ? PausePeriodX(background) : 0;
+    const int periodY = highest < sPauseFirstPalette + 4 ? PausePeriodY(background) : 0;
+    const int originX = (SCENE_PAUSE_W - PAUSE_TILE_W) / 2;
+    const int originY = (SCENE_PAUSE_H - PAUSE_TILE_H) / 2;
+    for (int y = 0; y < SCENE_PAUSE_H; ++y)
+        for (int x = 0; x < SCENE_PAUSE_W; ++x) {
+            const int sx = x - originX, sy = y - originY;
+            uint8_t index = 0;
+            if (sx < 0 || sx >= PAUSE_TILE_W || sy < 0 || sy >= PAUSE_TILE_H) {
+                if (periodX && periodY) {
+                    int mx = sx % periodX, my = sy % periodY;
+                    if (mx < 0) mx += periodX;
+                    if (my < 0) my += periodY;
+                    index = sPauseTiles[my][mx];
+                } else {
+                    index = background;
+                }
+            }
+            sPauseIndices[y * SCENE_PAUSE_W + x] = index;
+        }
 }
 
 static void PauseMake(bool lattice) {
+    if (!lattice) {
+        PauseMakeExtension();
+        return;
+    }
     static uint16_t out[PAUSE_OUT_H][PAUSE_OUT_W];
     /* The commonest entry is the plain background. */
     uint16_t background = sPauseMap[0][0];
@@ -239,10 +328,10 @@ static void PauseMake(bool lattice) {
             if (px >= 0 && px < PAUSE_MAP_W && py >= 0 && py < PAUSE_MAP_H)
                 out[y][x] = 0;
             else
-                out[y][x] = lattice ? PauseVote(px, py, false) : PauseReflect(px, py);
+                out[y][x] = PauseVote(px, py, false);
         }
     /* Caps the edge cuts off the lattice: runs of edge entries their lattice copies disagree with. */
-    for (int side = 0; lattice && side < 2; ++side) {
+    for (int side = 0; side < 2; ++side) {
         const int ex = side ? PAUSE_MAP_W - 1 : 0, c0 = side ? PAUSE_MAP_W - PAUSE_EDGE : 0;
         const int past0 = side ? PAUSE_MAP_W : -PAUSE_EDGE;
         for (int y0 = 0; y0 < PAUSE_MAP_H;) {
