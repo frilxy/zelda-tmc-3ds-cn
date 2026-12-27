@@ -16,6 +16,8 @@
 #include "manager/lightManager.h"
 #include "assets/gfx_offsets.h"
 #include "gfx.h"
+#include "port_offset_remap.h"
+#include "port_widescreen.h"
 
 #ifdef PC_PORT
 /* Randomizer dungeon-entrance shuffle: rewrites the Palace of Winds
@@ -288,22 +290,42 @@ void DoHoleTransition(HoleManager* this) {
 }
 
 void HoleManager_UpdateParallaxBackground(HoleManager* this) {
-    s32 x, y;
+    s32 x, y, viewW, viewH;
     if (!super->type2)
         return;
-    x = (this->persistance_x - gRoomControls.scroll_x) / 4;
-    y = (this->persistance_y - gRoomControls.scroll_y) / 4;
-    if (x < -12) {
-        x = -12;
-    }
-    if (x > 12) {
-        x = 12;
-    }
-    if (y < -12) {
-        y = -12;
-    }
-    if (y > 12) {
-        y = 12;
+    viewW = Port_Widescreen_GameplayViewWidth();
+    viewH = Port_Widescreen_GameplayViewHeight();
+    if (viewW > 240 && this->unk_3f != gRoomControls.room) {
+        /* Scrolling out of the room in a wide view: keep the room's last offset, the rule below is not the same in
+         * the next room and the background would jump. */
+        x = (s8)this->unk_38[0];
+        y = (s8)this->unk_38[1];
+    } else {
+        /* persistance_x/y are 240x160 camera positions: compare them with the 240x160 view in the middle of a wider
+         * one, or in the middle of a room that fits whole in it (the camera may sit off centre there to show the
+         * neighbour rooms). */
+        x = gRoomControls.scroll_x + (viewW - 240) / 2;
+        y = gRoomControls.scroll_y + (viewH - 160) / 2;
+        if (viewW > 240 && gRoomControls.width <= viewW)
+            x = gRoomControls.origin_x + (gRoomControls.width - 240) / 2;
+        if (viewH > 160 && gRoomControls.height <= viewH)
+            y = gRoomControls.origin_y + (gRoomControls.height - 160) / 2;
+        x = (this->persistance_x - x) / 4;
+        y = (this->persistance_y - y) / 4;
+        if (x < -12) {
+            x = -12;
+        }
+        if (x > 12) {
+            x = 12;
+        }
+        if (y < -12) {
+            y = -12;
+        }
+        if (y > 12) {
+            y = 12;
+        }
+        this->unk_38[0] = x;
+        this->unk_38[1] = y;
     }
     gScreen.lcd.displayControl |= DISPCNT_BG3_ON;
 
@@ -313,10 +335,16 @@ void HoleManager_UpdateParallaxBackground(HoleManager* this) {
 
 void HoleManager_OnEnterRoom(HoleManager* this) {
     const HoleTransition* transition;
+    u32 gfx, base;
     if (!super->type2)
         return;
     transition = &gHoleTransitions[super->type];
-    LoadResourceAsync(&gGlobalGfxAndPalettes[transition->parallax_background->gfx], BG_SCREEN_ADDR(30), BG_SCREEN_SIZE);
+    /* gfx is a compiled `base + delta` offset and only the bases are in the remap table: without it the wrong
+     * region shows the data 0x280 bytes before the map (ten rows of other graphics). */
+    gfx = transition->parallax_background->gfx;
+    base = gfx >= offset_gfx_unknown_7 ? offset_gfx_unknown_7 : offset_gfx_unknown_6;
+    gfx += Port_RemapGfxOffset(base) - base;
+    LoadResourceAsync(&gGlobalGfxAndPalettes[gfx], BG_SCREEN_ADDR(30), BG_SCREEN_SIZE);
     gScreen.bg3.control = 0x1E07;
     gScreen.lcd.displayControl |= DISPCNT_BG3_ON;
     gScreen.bg3.xOffset = gRoomControls.bg3OffsetX.HALF.HI;

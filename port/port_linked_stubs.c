@@ -865,8 +865,7 @@ u32 GetNextFunction(Entity* this) {
             return 0;
         if (gustJarState & 8)
             return 5;
-        if (this->confusedTime != 0)
-            return 4;
+        /* No OnConfused here: the asm sends a dead enemy to OnDeath even while it is stunned. */
         return 3; /* OnDeath */
     }
 
@@ -1025,6 +1024,9 @@ typedef struct {
 /* With WS_CIRCLE_RADIUS_PX: a dark room's light (Port_Widescreen_NoteLightCircle), drawn
  * at its own radius under the game's window settings. */
 #define WS_CIRCLE_LIGHT 0x40000000u
+/* With both: not a circle but the element's triangle (Port_Widescreen_NoteWindowTriangle),
+ * its angle in bits 16-23 and its radius below them. */
+#define WS_WINDOW_TRIANGLE 0x20000000u
 static PortWsIris sWsIris[2];
 /* The circle of the last frame drawn with one: the game tears the HBlank DMA
  * down in the tick that ends the iris (sub_0801E104), but the frame presented
@@ -1077,6 +1079,33 @@ void Port_Widescreen_NoteWindowCircle(int x, int y, int radius) {
  * outside it all. Drawn across a wide view as it is, not scaled to the view. */
 void Port_Widescreen_NoteLightCircle(int x, int y, int radius) {
     Port_WidescreenNoteCircle(x, y, (u32)radius | WS_CIRCLE_RADIUS_PX | WS_CIRCLE_LIGHT);
+}
+
+/* The triangle that closes on Link and opens again when he gets an element
+ * (src/object/whiteTriangleEffect.c): the picture is whitened or blackened on one side of
+ * it by the game's window settings. As with the light, drawn across the view unscaled. */
+void Port_Widescreen_NoteWindowTriangle(int x, int y, int radius, unsigned angle) {
+    if (radius < 0) radius = 0;
+    Port_WidescreenNoteCircle(x, y, ((u32)radius & 0xffffu) | ((angle & 0xffu) << 16) | WS_CIRCLE_RADIUS_PX |
+                                        WS_CIRCLE_LIGHT | WS_WINDOW_TRIANGLE);
+}
+
+/* The lines of that triangle, its vertices where sub_0801E49C (src/common.c) puts them. */
+static void Port_WidescreenTriangleLines(const PortWsIris* tri, int width, int height, u16* out) {
+    static const u8 sVertexAngles[3] = { (u8)-0x40, 0x68, (u8)-0xe8 };
+    const s32 radius = (s32)(tri->size & 0xffffu);
+    int vx[3], vy[3], i, line;
+    for (i = 0; i < 3; i++) {
+        const u32 angle = ((tri->size >> 16) + sVertexAngles[i]) & 0xffu;
+        vx[i] = tri->x + (gSineTable[angle + 0x40] * radius >> 8);
+        vy[i] = tri->y + (gSineTable[angle] * radius >> 8);
+    }
+    for (line = 0; line < height; line++) {
+        int left, right;
+        Port3DSFullViewPolicy_TriangleLine(vx, vy, line, width, &left, &right);
+        out[line * 2] = (u16)left;
+        out[line * 2 + 1] = (u16)right;
+    }
 }
 
 /* The window the game drives now is a noted iris. */
@@ -1134,6 +1163,10 @@ int Port_Widescreen_Win0Lines(int width, int height, u16* out) {
             return PORT_WS_WIN0_NONE;
     }
     sWsIrisDrawn = *iris;
+    if (iris->size & WS_CIRCLE_RADIUS_PX && iris->size & WS_WINDOW_TRIANGLE) {
+        Port_WidescreenTriangleLines(iris, width, height, out);
+        return PORT_WS_WIN0_WINDOW;
+    }
     /* The game opens the iris up to 150 and then drops the window: on 240x160
      * around the middle that clears the corners. Scale 150 to this view's
      * farthest corner from the centre, or an iris away from the middle (Ezlo

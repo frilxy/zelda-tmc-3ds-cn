@@ -112,6 +112,35 @@ static inline int Port3DSFullViewPolicy_NativeWindowActive(unsigned displayContr
     return (displayControl & 0xE000u) != 0u;
 }
 
+/* One line of the triangle with vertices vx/vy, from its first pixel to past its last, inside a view
+ * `width` wide; 0 (and an empty span) when the line does not cross it. */
+static inline int Port3DSFullViewPolicy_TriangleLine(const int vx[3], const int vy[3], int line, int width,
+                                                     int* left, int* right) {
+    int lo = 0x7fffffff, hi = -0x7fffffff - 1, i;
+    for (i = 0; i < 3; i++) {
+        const int j = (i + 1) % 3;
+        const int top = vy[i] <= vy[j] ? i : j, bottom = i + j - top;
+        const int span = vy[bottom] - vy[top];
+        int x, end;
+        if (line < vy[top] || line > vy[bottom]) continue;
+        x = span != 0 ? vx[top] + (vx[bottom] - vx[top]) * (line - vy[top]) / span : vx[top];
+        end = span != 0 ? x : vx[bottom];
+        if (x < lo) lo = x;
+        if (x > hi) hi = x;
+        if (end < lo) lo = end;
+        if (end > hi) hi = end;
+    }
+    if (lo < 0) lo = 0;
+    if (hi > width) hi = width;
+    if (lo >= hi) {
+        *left = *right = 0;
+        return 0;
+    }
+    *left = lo;
+    *right = hi;
+    return 1;
+}
+
 /* Map a camera's travelled range onto a fixed parallax span without dividing
  * by zero in rooms exactly as large as the logical viewport. */
 static inline int Port3DSFullViewPolicy_ParallaxOffset(int scrollDelta,

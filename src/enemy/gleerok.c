@@ -1268,10 +1268,6 @@ void sub_0802E1D0(GleerokEntity* this) {
                             this->unk_74 = 0;
                             this->unk_75 = 0x10;
                             this->unk_7c.HALF_U.LO = 0xB;
-                            /* Issue #51: explicitly start the fade in fade-out
-                             * direction. sub_0802E300 reads unk_83 to drive
-                             * the alpha transitions. */
-                            this->unk_83 = 0;
                             gScreen.controls.alphaBlend = this->unk_74 | (this->unk_75 << 8);
                             gScreen.controls.layerFXControl = 0x240;
                             InitScreenShake(30, 0);
@@ -1294,62 +1290,29 @@ void sub_0802E300(GleerokEntity* this) {
     Entity* entity;
     Gleerok_HeapStruct* heap;
 
-    /* Issue #51 — Cave-of-Flames boss "doesn't resurface for round 3".
-     *
-     * The original decompiled structure was:
-     *
-     *   if (!(u79 & 0x80))      u7c--;
-     *   else if (u74 != 0x10)   { decrement u7c; on 0, reset u7c=0xb,
-     *                             u74++, u75--; }
-     *   if (u7c == 0) { fade-in step (u74--, u75++); }
-     *
-     * which can never enter the fade-in branch in practice: while u74<0x10
-     * Phase B keeps re-resetting u7c to 0xb whenever it hits 0, so the
-     * fade-in `if (u7c == 0)` test is always false. Once u74 reaches 0x10
-     * Phase B is gated off and nothing decrements u7c — it stays at 0xb
-     * forever. The fade-out completes visually (lava fills the room and
-     * sits there), but the boss never resurfaces. Confirmed by tick-by-
-     * tick trace of (u79, u74, u75, u7c) on Linux: state freezes at
-     * (0x81, 0x10, 0x00, 0x0b).
-     *
-     * Fix: track fade direction explicitly in unk_83 (otherwise unused on
-     * GleerokEntity), and always decrement u7c while submerged so Phase C
-     * can drive both the fade-out bump and the fade-in bump on the same
-     * 11-tick cadence.
-     *   unk_83 = 0  →  fade-out (lava rising, u74 climbing to 0x10)
-     *   unk_83 = 1  →  fade-in  (lava receding, u75 climbing to 0x10)
-     * sub_0802E1D0 sets unk_83=0 when entering the submerged splash path. */
+    /* While the phase's giant flames burn (unk_79 & 0x80) this follows the ROM (0x0802E300): the flames fade in over
+     * 16 steps of 11 ticks (unk_74 / unk_75, the blend's two weights) and stay opaque, unk_7c resting at 11. When they
+     * have grown and shrunk back, GleerokParticle_Action4 writes 0 to unk_7c on every tick, and each one is a step of
+     * the fade-out, until unk_75 is 16 and the boss comes up. Fading out before that signal leaves flames that burn
+     * Link and cannot be seen. */
     if ((this->unk_79 & 0x80) == 0) {
         this->unk_7c.HALF.LO--;
-    } else if (this->unk_7c.HALF_U.LO) {
-        --this->unk_7c.HALF_U.LO;
+    } else if (this->unk_74 != 0x10 && this->unk_7c.HALF_U.LO != 0) {
+        if (--this->unk_7c.HALF_U.LO == 0) {
+            this->unk_7c.HALF_U.LO = 0xb;
+            this->unk_75--;
+            this->unk_74++;
+            gScreen.controls.alphaBlend = this->unk_74 | (this->unk_75 << 8);
+        }
     }
 
     if (this->unk_7c.HALF_U.LO == 0) {
-        if (this->unk_79 & 0x80) {
-            if (this->unk_83 == 0) {
-                /* Fade-out cadence: u74 0→0x10, u75 0x10→0. When u74
-                 * tops out, flip into fade-in mode. */
-                if (this->unk_74 != 0x10) {
-                    this->unk_7c.HALF_U.LO = 0xb;
-                    this->unk_75--;
-                    this->unk_74++;
-                    gScreen.controls.alphaBlend = this->unk_74 | (this->unk_75 << 8);
-                    return;
-                }
-                this->unk_83 = 1;
-                /* Fall through into fade-in branch this same tick. */
-            }
-            if (this->unk_75 != 0x10) {
-                this->unk_7c.HALF_U.LO = 0xb;
-                this->unk_75++;
-                this->unk_74--;
-                gScreen.controls.alphaBlend = this->unk_74 | (this->unk_75 << 8);
-                return;
-            }
-            /* Fade-in done. Reset the phase flag so the next round's
-             * submerge starts clean. */
-            this->unk_83 = 0;
+        if ((this->unk_79 & 0x80) && this->unk_75 != 0x10) {
+            this->unk_7c.HALF_U.LO = 0xb;
+            this->unk_75++;
+            this->unk_74--;
+            gScreen.controls.alphaBlend = this->unk_74 | (this->unk_75 << 8);
+            return;
         }
 
         this->unk_79 &= ~0x80;

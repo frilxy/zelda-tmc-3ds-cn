@@ -3,6 +3,10 @@
 ## v2.2.23
 
 - 修复玩家道具没有碰撞框时，敌人碰撞判断读取空指针导致的死机。
+- 修复被回旋镖眩晕的敌人死亡后不立即播放死亡动画，以及 X/Y 绑定飞马靴时冲刺不挥剑。
+- 修复火龙火焰淡出后仍能伤害林克。
+- 修复从米尼亚村进入海拉鲁城时残留调色板，以及获得元素时宽屏退回 240×160。
+- 修复洞穴透视房间背景在宽屏和不同区域 ROM 下的显示。
 
 ## v2.2.22
 
@@ -182,4 +186,8 @@
 - Widescreen map hint screens.
 - ZR turbo and X/Y item frames.
 - Fix a null hitbox crash.
+- Fix stunned enemies and X/Y dash sword.
+- Fix Gleerok flames after fading.
+- Fix town palettes and element triangle.
+- Fix hole backgrounds in wide view.
 - Widescreen ocarina warp map.

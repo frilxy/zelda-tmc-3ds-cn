@@ -5,6 +5,28 @@
 #include "playeritem.h"
 #include "save.h"
 #include "sound.h"
+#ifdef PC_PORT
+#include "port_softslots.h"
+
+/* The sword the dash swings: on A or B as on the GBA, else on X or Y (the soft slots). With the boots on X or Y,
+ * the B the game sees while that button is held is the boots, which hid a sword on B and the dash went out
+ * without it (#59). 0: no sword. */
+static u32 Port_DashSwordItem(void) {
+    u32 item = gSave.stats.equipped[SLOT_A];
+    int slot;
+    if (ItemIsSword(item))
+        return item;
+    item = gSave.stats.equipped[SLOT_B];
+    if (ItemIsSword(item))
+        return item;
+    for (slot = 0; slot < PORT_SOFTSLOT_COUNT; slot++) {
+        item = Port_SoftSlots_GetAssignment(slot);
+        if (item != 0 && ItemIsSword(item))
+            return item;
+    }
+    return 0;
+}
+#endif
 
 void sub_08076964(ItemBehavior*, u32);
 void sub_080768F8(ItemBehavior*, u32);
@@ -100,17 +122,25 @@ void sub_08076964(ItemBehavior* this, u32 index) {
             gPlayerState.dash_state = 0x40;
             gPlayerState.field_0xa &= ~(8 >> index);
             this->stateID++;
+#ifdef PC_PORT
+            if (Port_DashSwordItem() != 0 && (gPlayerState.flags & PL_MINISH) == 0 &&
+#else
             if (HasSwordEquipped() && (gPlayerState.flags & PL_MINISH) == 0 &&
+#endif
                 (gPlayerState.skills & SKILL_DASH_ATTACK) != 0) {
                 gPlayerState.lastSwordMove = SWORD_MOVE_DASH;
                 SetItemAnim(this, ANIM_DASH);
                 entity = CreatePlayerItemWithParent(this, PLAYER_ITEM_DASH_SWORD);
                 if (entity != NULL) {
+#ifdef PC_PORT
+                    uVar3 = Port_DashSwordItem();
+#else
                     if (ItemIsSword(gSave.stats.equipped[SLOT_A]) != 0) {
                         uVar3 = gSave.stats.equipped[SLOT_A];
                     } else {
                         uVar3 = gSave.stats.equipped[SLOT_B];
                     }
+#endif
                     ((GenericEntity*)entity)->field_0x68.HALF.LO = uVar3;
                     return;
                 }
