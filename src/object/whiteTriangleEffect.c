@@ -38,6 +38,18 @@ typedef struct {
 extern void sub_0801E49C(s32 baseX, s32 baseY, s32 radius, u32 baseAngle);
 extern bool32 gUnk_02036BB8;
 
+#ifdef PC_PORT
+#include "port_widescreen.h"
+
+/* A wide view draws the triangle across the whole view (Port_Widescreen_Win0Lines):
+ * the game's table for WIN0 stops at x=240 and y=160. */
+static void WindowTriangle(s32 x, s32 y, s32 radius, u32 angle) {
+    sub_0801E49C(x, y, radius, angle);
+    Port_Widescreen_NoteWindowTriangle(x, y, radius, angle);
+}
+#define sub_0801E49C WindowTriangle
+#endif
+
 void sub_0808C6D4(WhiteTriangleEffectEntity*);
 void sub_0808C74C(WhiteTriangleEffectEntity*);
 void sub_0808C858(WhiteTriangleEffectEntity*);

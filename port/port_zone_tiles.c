@@ -43,6 +43,8 @@ static void Release(void) {
         sSetData[set] = NULL;
     }
     memset(sCellVariant, 0, sizeof(sCellVariant));
+    /* Only the Minish village's sets carry palettes: left over, they painted Hyrule Town, entered after it. */
+    memset(sSetPaletteMask, 0, sizeof(sSetPaletteMask));
     sZones.slotCount = 0;
     sZones.variantCount = 0;
     sKind = KIND_NONE;
